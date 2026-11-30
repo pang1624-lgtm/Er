@@ -5,6 +5,13 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#0b1828">
   <title>ER | Emergency Care Dashboard</title>
+  <script>
+    (function () {
+      var deployedApp = 'https://script.google.com/macros/s/AKfycbzQkonAXC9GnmPFQ4nT6FALYfa6AWkSaneyft6E7Vr2Zt6Su6BgOoCQzuN-J4Ozd3FZ/exec';
+      var isAppsScript = window.google && google.script && google.script.run;
+      if (!isAppsScript && window.location.protocol === 'file:') window.location.replace(deployedApp);
+    })();
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -20,11 +27,11 @@
     @media(max-width:1050px){.shell{grid-template-columns:205px minmax(0,1fr)}aside{padding:22px 13px}.grid-main{grid-template-columns:minmax(0,1.35fr) minmax(250px,.8fr)}.panel{padding:16px}.kpi{padding:14px}}
     @media(max-width:760px){.shell{display:block}aside{display:none}main{padding:20px 15px 35px}.hero{align-items:flex-start;flex-direction:column}.hero-actions{width:100%}.hero-actions .btn{flex:1}.kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.kpi{min-height:105px}.grid-main,.grid-bottom{grid-template-columns:1fr}.chart-wrap{height:210px}.donut-box{height:200px}.topbar{margin-bottom:20px}}
     @media(max-width:390px){.kpi-value{font-size:23px}.panel{padding:14px}.donut-wrap{width:150px;height:150px}.donut-box{gap:12px}}
-    .gas-embed{position:fixed;inset:0;z-index:30;background:var(--paper)}.gas-embed iframe{display:block;width:100%;height:100%;border:0}
+    .gas-embed{position:fixed;inset:0;z-index:30;background:radial-gradient(circle at 80% 15%,#d9efeb 0,transparent 34%),var(--paper);display:grid;place-items:center;padding:24px}.gas-card{width:min(460px,100%);background:#fff;border:1px solid var(--line);border-radius:18px;padding:32px;box-shadow:var(--shadow);text-align:center}.gas-card .brandmark{margin:0 auto 18px}.gas-card h1{font-size:21px;margin:0 0 8px}.gas-card p{font-size:13px;line-height:1.75;color:#82949c;margin:0 0 20px}.gas-card .btn{display:inline-flex;text-decoration:none}
   </style>
 </head>
 <body>
-  <div class="gas-embed" id="gasEmbed" aria-label="ER Care Pulse hosted dashboard"><iframe title="ER Care Pulse dashboard" src="https://script.google.com/macros/s/AKfycbzQkonAXC9GnmPFQ4nT6FALYfa6AWkSaneyft6E7Vr2Zt6Su6BgOoCQzuN-J4Ozd3FZ/exec" allow="clipboard-read; clipboard-write"></iframe></div>
+  <div class="gas-embed" id="gasEmbed" aria-label="เปิด ER Care Pulse Dashboard"><div class="gas-card"><div class="brandmark">ER</div><h1>กำลังเปิด ER Care Pulse</h1><p>Dashboard ทำงานผ่าน Google Apps Script กรุณาเปิดจากลิงก์นี้เพื่อเข้าสู่ระบบและนำเข้าไฟล์</p><a class="btn btn-primary" id="gasOpenLink" href="https://script.google.com/macros/s/AKfycbzQkonAXC9GnmPFQ4nT6FALYfa6AWkSaneyft6E7Vr2Zt6Su6BgOoCQzuN-J4Ozd3FZ/exec">เปิด Dashboard ↗</a></div></div>
   <div class="shell">
     <aside>
       <div class="brand"><div class="brandmark">ER</div><div><strong>CARE PULSE</strong><small>EMERGENCY SERVICES</small></div></div>
@@ -57,8 +64,9 @@
   <div class="toast" id="toast"></div>
   <script>
   (()=>{
-    // Use this page directly when served by GAS; otherwise show the deployed app in an iframe.
+    // Use this page directly when served by GAS; otherwise navigate to the deployed app.
     if(window.google&&google.script&&google.script.run){const embed=document.getElementById('gasEmbed');if(embed)embed.remove()}
+    else{const target='https://script.google.com/macros/s/AKfycbzQkonAXC9GnmPFQ4nT6FALYfa6AWkSaneyft6E7Vr2Zt6Su6BgOoCQzuN-J4Ozd3FZ/exec';const link=document.getElementById('gasOpenLink');if(link)link.href=target}
     const $=id=>document.getElementById(id), state={files:[],token:'',rows:[],summary:null};
     const months=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
     const COLORS=['#17a596','#f0a668','#6681bc'];
@@ -67,7 +75,7 @@
     function showLogin(){ $('loginModal').classList.add('open'); $('loginError').textContent='';setTimeout(()=>$('username').focus(),80) }
     $('loginBtn').onclick=showLogin;$('importBtn').onclick=()=>{if(!state.token){showLogin();return}$('fileInput').click()};$('cancelLogin').onclick=()=>$('loginModal').classList.remove('open');
     $('loginForm').addEventListener('submit',e=>{e.preventDefault();$('loginError').textContent='กำลังตรวจสอบบัญชี…';
-      gas('loginAdmin',$('username').value,$('password').value).then(r=>{if(!r||!r.ok)throw Error((r&&r.message)||'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง');state.token=r.token;$('loginModal').classList.remove('open');$('loginBtn').textContent='✓ ผู้ดูแลเข้าสู่ระบบ';$('loginBtn').classList.add('btn-primary');$('loginBtn').classList.remove('btn-outline');toast('เข้าสู่ระบบผู้ดูแลแล้ว');if(state.files.length)$('fileInput').click()}).catch(err=>$('loginError').textContent=err.message||'เชื่อมต่อ GAS ไม่สำเร็จ')
+      gas('loginAdmin',$('username').value,$('password').value).then(r=>{if(!r||!r.ok)throw Error((r&&r.message)||'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง');state.token=r.token;$('loginModal').classList.remove('open');$('loginBtn').textContent='✓ ผู้ดูแลเข้าสู่ระบบ';$('loginBtn').classList.add('btn-primary');$('loginBtn').classList.remove('btn-outline');toast('เข้าสู่ระบบผู้ดูแลแล้ว');loadSavedDashboard()}).catch(err=>$('loginError').textContent=err.message||'เชื่อมต่อ GAS ไม่สำเร็จ')
     });
     function gas(fn,...args){return new Promise((resolve,reject)=>{if(!window.google||!google.script||!google.script.run){reject(Error('กรุณาเปิด Dashboard จาก URL ของ Google Apps Script ที่ Deploy แล้ว'));return}google.script.run.withSuccessHandler(resolve).withFailureHandler(e=>reject(Error(e.message||String(e))))[fn](...args)})}
     $('fileInput').addEventListener('change',async e=>{const files=[...e.target.files];e.target.value='';if(!files.length)return;state.files=files;await loadFiles(files)});
@@ -100,6 +108,7 @@
     function renderMonthly(values){const {ctx,w,h}=canvasSetup($('monthlyChart'));ctx.clearRect(0,0,w,h);const left=34,right=10,top=11,bottom=27,cw=w-left-right,ch=h-top-bottom,max=Math.max(5,...values);ctx.font='10px IBM Plex Sans Thai';ctx.textAlign='right';ctx.textBaseline='middle';for(let k=0;k<4;k++){const y=top+ch*k/3;ctx.strokeStyle='#edf1f2';ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(w-right,y);ctx.stroke();ctx.fillStyle='#9aaab0';ctx.fillText(Math.round(max*(1-k/3)),left-8,y)}const step=cw/12,bw=Math.min(21,step*.53);values.forEach((v,i)=>{const bh=(v/max)*ch,x=left+i*step+(step-bw)/2,y=top+ch-bh;const g=ctx.createLinearGradient(0,y,0,top+ch);g.addColorStop(0,'#1ab19f');g.addColorStop(1,'#d9f1ec');ctx.fillStyle=v?g:'#edf2f3';ctx.beginPath();ctx.roundRect(x,y,bw,bh,4);ctx.fill();ctx.fillStyle='#8799a0';ctx.textAlign='center';ctx.textBaseline='top';ctx.fillText(months[i],x+bw/2,top+ch+8)})}
     function renderDonut(values){const {ctx,w,h}=canvasSetup($('outcomeChart'));ctx.clearRect(0,0,w,h);const total=values.reduce((a,b)=>a+b,0);const cx=w/2,cy=h/2,r=Math.min(w,h)*.45,ri=r*.69;let start=-Math.PI/2;if(!total){ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.arc(cx,cy,ri,Math.PI*2,0,true);ctx.fillStyle='#eaf0f1';ctx.fill();return}values.forEach((v,i)=>{if(!v)return;const end=start+v/total*Math.PI*2;ctx.beginPath();ctx.arc(cx,cy,r,start,end);ctx.arc(cx,cy,ri,end,start,true);ctx.closePath();ctx.fillStyle=COLORS[i];ctx.fill();start=end});const labels=['จำหน่าย','ส่งต่อ','เสียชีวิต'];$('outcomeLegend').innerHTML=values.map((v,i)=>`<div class="legend-row"><i style="background:${COLORS[i]}"></i><span>${labels[i]}</span><b>${total?pct(v,total):'—'}</b></div>`).join('')}
     function renderSeverity(d){const body=$('severityBody');if(!d.sevMap.size){body.innerHTML='<tr><td class="table-empty" colspan="4">ไม่พบตัวแปรความรุนแรงในไฟล์ที่นำเข้า</td></tr>';return}body.innerHTML=[...d.sevMap.entries()].sort((a,b)=>{const rank={'มาก':0,'สูง':0,'ปานกลาง':1,'น้อย':2,'ต่ำ':2};return (rank[a[0]]??4)-(rank[b[0]]??4)}).map(([label,x])=>{const rate=pct(x.comp,x.n);const cls=label.includes('มาก')||label.includes('สูง')?'high':label.includes('ปานกลาง')?'mid':'';return `<tr><td><span class="sev-tag ${cls}">${label}</span></td><td>${x.n.toLocaleString()}</td><td>${x.waitN?(x.wait/x.waitN).toFixed(1)+' นาที':'—'}</td><td><div class="severity"><span>${rate}</span><div class="bar-track"><div class="bar-fill" style="width:${Math.min(100,x.comp/x.n*100)}%"></div></div></div></td></tr>`}).join('')}
+    async function loadSavedDashboard(){status('กำลังโหลดข้อมูลจาก Google Sheet…');document.body.classList.add('loading');try{const files=await gas('getImportedWorkbooks',state.token);if(!files||!files.length){status('ยังไม่มีข้อมูลที่บันทึกไว้ กรุณานำเข้าไฟล์ Excel','');return}state.files=files;state.summary=analyze(files);render(state.summary);const link=$('sheetLink');try{const result=await gas('getDashboardSpreadsheetUrl');if(result){link.href=result;link.classList.add('show')}}catch(_){}status(`โหลดข้อมูลที่บันทึกไว้แล้ว · ${state.summary.n.toLocaleString()} รายการผู้ป่วย`,'success')}catch(err){status(err.message||'โหลดข้อมูลจาก Google Sheet ไม่สำเร็จ','error');toast(err.message||'โหลดข้อมูลไม่สำเร็จ')}finally{document.body.classList.remove('loading')}}
     async function importToSheet(files){status('กำลังส่งข้อมูลไปสร้าง/อัปเดต Google Sheet…');document.body.classList.add('loading');try{const result=await gas('importWorkbooks',files,state.token);if(!result||!result.ok)throw Error((result&&result.message)||'บันทึก Google Sheet ไม่สำเร็จ');const link=$('sheetLink');link.href=result.url;link.classList.add('show');status(`นำเข้าเรียบร้อย · ${result.sheetCount} ชีต · Google Sheet: ${result.title}`,'success');toast('บันทึกข้อมูลลง Google Sheet เรียบร้อย');}catch(err){status(err.message||'เชื่อมต่อ Google Sheet ไม่สำเร็จ','error');toast(err.message||'นำเข้าไม่สำเร็จ')}finally{document.body.classList.remove('loading')}}
     window.addEventListener('resize',()=>{if(state.summary)render(state.summary)});
   })();
